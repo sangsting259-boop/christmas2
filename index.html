@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Món Quà Bí Mật — Chiikawa Edition</title>
+  <style>
+    :root {
+      --bg-dark: #060913;
+      --panel-bg: rgba(15, 23, 42, 0.88);
+      --border-color: rgba(255, 255, 255, 0.14);
+      --accent: #f43f5e;
+      --accent-glow: rgba(244, 63, 94, 0.45);
+      --gold: #fbbf24;
+      --pink: #f472b6;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Nền cực quang chuyển động nhiều lớp */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(244, 114, 182, 0.24), transparent 45%),
+        radial-gradient(circle at 82% 75%, rgba(56, 189, 248, 0.22), transparent 50%),
+        radial-gradient(circle at 55% 45%, rgba(251, 191, 36, 0.14), transparent 55%),
+        radial-gradient(circle at 30% 80%, rgba(168, 85, 247, 0.18), #060913 80%);
+      background-size: 160% 160%;
+      animation: auroraShift 14s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes auroraShift {
+      0% { background-position: 0% 0%; }
+      50% { background-position: 100% 35%; }
+      100% { background-position: 20% 100%; }
+    }
+
+    /* Canvas vẽ vệt mờ chiikawa.png bay lượn + hạt sáng */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Nút bật/tắt nhạc gọn nhẹ ở góc trên bên trái */
+    .music-controls {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-color);
+      padding: 5px 8px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .music-controls.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .music-btn {
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .music-btn:hover {
+      background: rgba(251, 191, 36, 0.28);
+    }
+
+    .music-btn.muted {
+      background: rgba(148, 163, 184, 0.15);
+      border-color: rgba(148, 163, 184, 0.3);
+      color: var(--text-muted);
+    }
+
+    .music-status {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding-right: 4px;
+    }
+
+    /* Màn hình chào mở đầu */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 9, 19, 0.84);
+      backdrop-filter: blur(12px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    #start-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      padding: 36px 28px;
+      border-radius: 24px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    }
+
+    .intro-icon {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 16px;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 0 14px var(--accent-glow));
+      animation: floatIcon 3s ease-in-out infinite;
+    }
+
+    @keyframes floatIcon {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+
+    .intro-card h1 {
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+
+    .intro-card p {
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    #start-btn {
+      width: 100%;
+      padding: 14px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f43f5e, #ec4899);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 10px 25px -5px var(--accent-glow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px -5px rgba(236, 72, 153, 0.5);
+    }
+
+    #start-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Bố cục chính */
+    #app {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .video-section {
+      flex: 1 1 100%;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: all 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #app.revealed .video-section {
+      flex: 0 0 66%;
+      width: 66%;
+    }
+
+    video {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 30px rgba(244, 114, 182, 0.16);
+      background: transparent;
+      transition: box-shadow 0.8s ease;
+    }
+
+    #video-fallback {
+      display: none;
+      position: absolute;
+      inset: 20px;
+      border-radius: 16px;
+      background: rgba(9, 13, 22, 0.9);
+      border: 1px dashed var(--border-color);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .file-label {
+      margin-top: 16px;
+      padding: 10px 20px;
+      background: #2563eb;
+      color: #fff;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Khung ghi chú ẩn lúc đầu, trượt ra từ từ khi xem xong */
+    .note-section {
+      flex: 0 0 0%;
+      width: 0;
+      opacity: 0;
+      visibility: hidden;
+      overflow: hidden;
+      background: var(--panel-bg);
+      backdrop-filter: blur(22px);
+      border-left: 1px solid var(--border-color);
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #app.revealed .note-section {
+      flex: 0 0 34%;
+      width: 34%;
+      opacity: 1;
+      visibility: visible;
+      padding: 28px 24px;
+      overflow-y: auto;
+    }
+
+    .note-inner {
+      min-width: 280px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      transform: translateX(24px);
+      transition: opacity 0.9s ease 0.45s, transform 0.9s ease 0.45s;
+    }
+
+    #app.revealed .note-inner {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .note-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(244, 114, 182, 0.16);
+      color: #f9a8d4;
+      border: 1px solid rgba(244, 114, 182, 0.35);
+    }
+
+    .reward-card {
+      margin: auto 0;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .reward-png {
+      width: 115px;
+      height: 115px;
+      object-fit: contain;
+      margin: 0 auto 16px;
+      display: block;
+      filter: drop-shadow(0 8px 18px rgba(251, 191, 36, 0.3));
+      animation: floatPng 3.5s ease-in-out infinite;
+    }
+
+    @keyframes floatPng {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .reward-card h2 {
+      color: var(--gold);
+      font-size: 20px;
+      margin-bottom: 14px;
+    }
+
+    .reward-message {
+      font-size: 15px;
+      line-height: 1.65;
+      color: #e2e8f0;
+      text-align: left;
+      white-space: pre-line;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .note-footer {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    @media (max-width: 768px) {
+      #app { flex-direction: column; }
+      .video-section { padding: 12px; }
+      #app.revealed .video-section {
+        flex: 0 0 48%;
+        width: 100%;
+        height: 48%;
+      }
+      .note-section {
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+      }
+      #app.revealed .note-section {
+        flex: 0 0 52%;
+        width: 100%;
+        height: 52%;
+        padding: 18px 16px;
+      }
+      .note-inner { min-width: unset; transform: translateY(20px); }
+      #app.revealed .note-inner { transform: translateY(0); }
+      .reward-png { width: 80px; height: 80px; margin-bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Nhạc nền từ file music.mp3 -->
+  <audio id="bg-audio" src="music.mp3" loop preload="auto"></audio>
+
+  <!-- Nền cực quang & Canvas hiệu ứng chiikawa.png bay lượn để lại vệt mờ -->
+  <div class="ambient-bg"></div>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Nút bật/tắt nhạc gọn nhẹ -->
+  <div class="music-controls" id="music-controls">
+    <button type="button" class="music-btn" id="toggle-music-btn">Nhạc: Bật</button>
+    <span class="music-status" id="music-status"></span>
+  </div>
+
+  <!-- Màn hình chào mở đầu -->
+  <div id="start-overlay">
+    <div class="intro-card">
+      <img
+        class="intro-icon"
+        src="chiikawa.png"
+        onerror="this.src='https://cdn-icons-png.flaticon.com/512/4213/4213958.png'"
+        alt="Chiikawa PNG"
+      />
+      <h1>So Good!</h1>
+      <p>hahaha chưa hết đâu nha =3</p>
+      <button id="start-btn" type="button">Next</button>
+    </div>
+  </div>
+
+  <!-- Giao diện chính -->
+  <div id="app">
+    <div class="video-section">
+      <video id="main-video" src="video.mp4" loop playsinline webkit-playsinline controls></video>
+
+      <div id="video-fallback">
+        <p style="font-weight: 600; font-size: 16px;">Chưa tìm thấy file "video.mp4"</p>
+        <p style="color: #94a3b8; font-size: 13px; margin-top: 6px; max-width: 340px;">
+          Đặt file video cùng thư mục với file HTML này, hoặc chọn tạm một video từ máy để chạy thử:
+        </p>
+        <label class="file-label" for="local-video-input">Chọn video từ máy</label>
+        <input type="file" id="local-video-input" accept="video/*" style="display: none;" />
+      </div>
+    </div>
+
+    <!-- Khung ghi chú ẩn lúc đầu, trượt ra từ từ khi xem xong -->
+    <aside class="note-section" id="note-section">
+      <div class="note-inner">
+        <div class="note-header">
+          <span style="font-weight: 600; font-size: 15px;">Christmas</span>
+          <span class="badge">UwU</span>
+        </div>
+
+        <div class="reward-card">
+          <img
+            class="reward-png"
+            src="chiikawa.png"
+            onerror="this.src='https://cdn-icons-png.flaticon.com/512/3159/3159066.png'"
+            alt="Chiikawa Phần thưởng PNG"
+          />
+          <h2>Gửi đến bạn</h2>
+          <div class="reward-message" id="custom-message">Cảm ơn bạn đã xem hết video!
+Đây là đoạn ghi chú bí mật dành riêng cho bạn. Chúc bạn luôn vui vẻ, bình an và có thật nhiều khoảnh khắc đáng yêu!</div>
+        </div>
+
+        <div class="note-footer">
+          Video & music.mp3 đang tự động phát lại
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const UNLOCK_AT_SECONDS = 0; // 0 = tự động mở khóa khi xem hết 1 lượt video
+    const CHIIKAWA_SRC = "chiikawa.png"; // File ảnh chiikawa.png cùng thư mục
+    const CHIIKAWA_COUNT = 6; // Số lượng chiikawa.png bay lượn trên nền
+
+    const app = document.getElementById("app");
+    const startOverlay = document.getElementById("start-overlay");
+    const startBtn = document.getElementById("start-btn");
+    const video = document.getElementById("main-video");
+    const fallbackBox = document.getElementById("video-fallback");
+    const localVideoInput = document.getElementById("local-video-input");
+
+    // Cấu hình nhạc nền music.mp3 (âm lượng cố định 0.5, không thanh trượt vướng víu)
+    const bgAudio = document.getElementById("bg-audio");
+    const musicControls = document.getElementById("music-controls");
+    const toggleMusicBtn = document.getElementById("toggle-music-btn");
+    const musicStatus = document.getElementById("music-status");
+
+    let isMusicEnabled = true;
+    bgAudio.volume = 0.5;
+
+    bgAudio.addEventListener("error", () => {
+      musicStatus.textContent = "(Thiếu music.mp3)";
+    });
+
+    bgAudio.addEventListener("canplay", () => {
+      musicStatus.textContent = "";
+    });
+
+    toggleMusicBtn.addEventListener("click", () => {
+      isMusicEnabled = !isMusicEnabled;
+      if (isMusicEnabled) {
+        bgAudio.play().catch(() => {});
+        toggleMusicBtn.textContent = "Nhạc: Bật";
+        toggleMusicBtn.classList.remove("muted");
+      } else {
+        bgAudio.pause();
+        toggleMusicBtn.textContent = "Nhạc: Tắt";
+        toggleMusicBtn.classList.add("muted");
+      }
+    });
+
+    // Bắt đầu toàn màn hình + phát video + phát nhạc
+    let maxWatchedTime = 0;
+    let isRevealed = false;
+    let lastTime = 0;
+
+    startBtn.addEventListener("click", () => {
+      startOverlay.classList.add("hidden");
+      musicControls.classList.add("visible");
+
+      const elem = document.documentElement;
+      if (elem.requestFullscreen) {
+        elem.requestFullscreen().catch(() => {});
+      } else if (elem.webkitRequestFullscreen) {
+        elem.webkitRequestFullscreen();
+      }
+
+      video.play().catch(() => {
+        if (video.error) fallbackBox.style.display = "flex";
+      });
+
+      if (isMusicEnabled) {
+        bgAudio.play().catch(() => {});
+      }
+    });
+
+    video.addEventListener("error", () => {
+      fallbackBox.style.display = "flex";
+    });
+
+    localVideoInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        video.src = URL.createObjectURL(file);
+        fallbackBox.style.display = "none";
+        video.play().catch(() => {});
+      }
+    });
+
+    // Theo dõi tiến trình & mở khóa ghi chú từ từ khi xem xong
+    setInterval(() => {
+      if (video.paused || isRevealed) return;
+
+      const duration = video.duration;
+      const current = video.currentTime;
+
+      if (current > maxWatchedTime + 1.5 && current > lastTime + 1.5) {
+        video.currentTime = maxWatchedTime;
+        return;
+      }
+
+      if (current > maxWatchedTime) {
+        maxWatchedTime = current;
+      }
+
+      const targetTime = UNLOCK_AT_SECONDS > 0
+        ? UNLOCK_AT_SECONDS
+        : (duration && isFinite(duration) ? Math.max(1, duration - 0.5) : 15);
+
+      const loopedBack = (lastTime > 2 && current < 0.8 && maxWatchedTime >= targetTime - 1);
+
+      if (maxWatchedTime >= targetTime || loopedBack) {
+        revealNote();
+      }
+
+      lastTime = current;
+    }, 250);
+
+    function revealNote() {
+      if (isRevealed) return;
+      isRevealed = true;
+      app.classList.add("revealed");
+    }
+
+    // ================= CANVAS HIỆU ỨNG: CHIIKAWA.PNG BAY LƯỢN + VỆT MỜ + HẠT SÁNG + VÒNG SÁNG =================
+    const canvas = document.getElementById("fx-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Tạo canvas phụ để vẽ vệt mờ mượt mà mà không làm đen nền trong suốt
+    const trailCanvas = document.createElement("canvas");
+    const trailCtx = trailCanvas.getContext("2d");
+
+    function resizeAll() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      trailCanvas.width = window.innerWidth;
+      trailCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeAll);
+    resizeAll();
+
+    // Tải ảnh chiikawa.png
+    const chiikawaImg = new Image();
+    let chiikawaLoaded = false;
+    chiikawaImg.src = CHIIKAWA_SRC;
+    chiikawaImg.onload = () => {
+      chiikawaLoaded = true;
+    };
+
+    // Khởi tạo các nhân vật Chiikawa bay lượn lờ
+    const flyers = [];
+    for (let i = 0; i < CHIIKAWA_COUNT; i++) {
+      const size = Math.random() * 42 + 54; // 54px - 96px
+      flyers.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 1.4 || 0.8,
+        vy: (Math.random() - 0.5) * 1.1 || -0.6,
+        size,
+        angle: Math.random() * Math.PI * 2,
+        vAngle: (Math.random() - 0.5) * 0.015,
+        phase: Math.random() * Math.PI * 2,
+        waveAmp: Math.random() * 0.8 + 0.4,
+        opacity: Math.random() * 0.25 + 0.52,
+        history: [] // Lưu các điểm trước đó để vẽ vệt mờ đuổi theo
+      });
+    }
+
+    // Khởi tạo các hạt lấp lánh
+    const sparkles = [];
+    const sparkleCount = Math.min(70, Math.floor((canvas.width * canvas.height) / 18000));
+    for (let i = 0; i < sparkleCount; i++) {
+      sparkles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2.4 + 0.8,
+        dx: (Math.random() - 0.5) * 0.45,
+        dy: Math.random() * 0.6 + 0.2,
+        alpha: Math.random() * 0.6 + 0.2,
+        twinkleSpeed: Math.random() * 0.03 + 0.01
+      });
+    }
+
+    // Vòng sáng lan tỏa định kỳ trên nền
+    const pulseRings = [];
+    setInterval(() => {
+      if (pulseRings.length < 4) {
+        pulseRings.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          radius: 10,
+          maxRadius: Math.random() * 140 + 110,
+          alpha: 0.35
+        });
+      }
+    }, 1800);
+
+    function drawFallbackCharacter(context, x, y, size, alpha) {
+      context.save();
+      context.globalAlpha = alpha;
+      context.fillStyle = "#ffffff";
+      context.beginPath();
+      context.arc(x, y, size * 0.42, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#1e293b";
+      context.beginPath();
+      context.arc(x - size * 0.13, y - size * 0.04, size * 0.05, 0, Math.PI * 2);
+      context.arc(x + size * 0.13, y - size * 0.04, size * 0.05, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    }
+
+    function renderFX() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Làm mờ dần lớp vệt chuyển động trên trailCanvas để tạo vệt mờ dài phía sau
+      trailCtx.globalCompositeOperation = "destination-out";
+      trailCtx.fillStyle = "rgba(0, 0, 0, 0.075)";
+      trailCtx.fillRect(0, 0, trailCanvas.width, trailCanvas.height);
+      trailCtx.globalCompositeOperation = "source-over";
+
+      // 1. Vẽ các vòng sáng lan tỏa nhẹ
+      for (let i = pulseRings.length - 1; i >= 0; i--) {
+        const ring = pulseRings[i];
+        ring.radius += 0.9;
+        ring.alpha *= 0.986;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(244, 114, 182, ${ring.alpha})`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+
+        if (ring.radius >= ring.maxRadius || ring.alpha < 0.01) {
+          pulseRings.splice(i, 1);
+        }
+      }
+
+      // 2. Vẽ các hạt sáng lấp lánh
+      for (const s of sparkles) {
+        s.x += s.dx;
+        s.y += s.dy;
+        s.alpha += Math.sin(Date.now() * s.twinkleSpeed) * 0.01;
+
+        if (s.y > canvas.height + 10) {
+          s.y = -10;
+          s.x = Math.random() * canvas.width;
+        }
+        if (s.x > canvas.width + 10) s.x = -10;
+        if (s.x < -10) s.x = canvas.width + 10;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.1, Math.min(0.85, s.alpha))})`;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "rgba(251, 191, 36, 0.7)";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3. Cập nhật & vẽ vệt mờ của chiikawa.png bay lượn lờ
+      for (const f of flyers) {
+        f.phase += 0.025;
+        f.x += f.vx + Math.cos(f.phase) * f.waveAmp * 0.45;
+        f.y += f.vy + Math.sin(f.phase) * f.waveAmp * 0.55;
+        f.angle += f.vAngle;
+
+        const margin = f.size + 40;
+        if (f.x < -margin) f.x = canvas.width + margin;
+        if (f.x > canvas.width + margin) f.x = -margin;
+        if (f.y < -margin) f.y = canvas.height + margin;
+        if (f.y > canvas.height + margin) f.y = -margin;
+
+        // Vẽ bóng vệt mờ lên trailCanvas
+        trailCtx.save();
+        trailCtx.translate(f.x, f.y);
+        trailCtx.rotate(f.angle);
+        trailCtx.globalAlpha = f.opacity * 0.24;
+        trailCtx.filter = "blur(6px)";
+        if (chiikawaLoaded) {
+          trailCtx.drawImage(chiikawaImg, -f.size / 2, -f.size / 2, f.size, f.size);
+        } else {
+          drawFallbackCharacter(trailCtx, 0, 0, f.size, f.opacity * 0.24);
+        }
+        trailCtx.restore();
+      }
+
+      // Ghép lớp vệt mờ vào canvas chính
+      ctx.drawImage(trailCanvas, 0, 0);
+
+      // 4. Vẽ hình ảnh chiikawa.png chính rõ nét phía trên vệt mờ
+      for (const f of flyers) {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.angle);
+        ctx.globalAlpha = f.opacity;
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = "rgba(244, 114, 182, 0.35)";
+        if (chiikawaLoaded) {
+          ctx.drawImage(chiikawaImg, -f.size / 2, -f.size / 2, f.size, f.size);
+        } else {
+          drawFallbackCharacter(ctx, 0, 0, f.size, f.opacity);
+        }
+        ctx.restore();
+      }
+
+      requestAnimationFrame(renderFX);
+    }
+
+    renderFX();
+  </script>
+</body>
+</html>
